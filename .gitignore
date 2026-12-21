@@ -1,0 +1,15 @@
+# Local site configuration and backup copies
+server/config.json
+server/config.json._live-backup
+server/config.before-mock.json
+
+# Runtime data and logs (may contain site-specific information)
+server/data/
+server/logs/
+server/stop.flag
+server/.tmp-*
+
+# Local build and operating-system artifacts
+Thumbs.db
+Desktop.ini
+*.zip

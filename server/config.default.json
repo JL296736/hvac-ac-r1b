@@ -1,0 +1,199 @@
+{
+  "_说明": "出厂默认配置，不要改这份。现场要调的参数写到同级 config.json（只写需要改的项）。",
+  "transport": {
+    "_说明": "serial = 接真实 RS-485；tcp = 经串口服务器/DTU 透传（RTU 帧走 TCP，地址见 transport.tcp）；sim = 内置模拟从站（无硬件排障 / 演示用）",
+    "mode": "sim",
+    "tcp": {
+      "host": "192.168.1.100",
+      "port": 8899
+    }
+  },
+  "_channels说明": "多渠道叶子采集（可增可减）。channels 留空数组 = 单通道模式，只用上面的 transport/serial。配了启用的渠道则每条各建一条独立链路：mode = tcp/serial/sim；tcp{host,port} / serial{port,baudRate,...} 省略的字段继承全局；enabled=false 临时停用。叶子 S# 按渠道偏移：第 N 条 = N×1000 + 原始 S#。改完要重启服务。示例：[{\"name\":\"一号网关\",\"mode\":\"tcp\",\"tcp\":{\"host\":\"192.168.1.100\",\"port\":8899}},{\"name\":\"本地485\",\"mode\":\"serial\",\"serial\":{\"port\":\"COM5\",\"baudRate\":9600}}]",
+  "channels": [],
+  "serial": {
+    "_说明": "RS-485 参数，与从站必须一致；帧格式固定 8N1，见协议 §2",
+    "port": "COM3",
+    "baudRate": 9600,
+    "dataBits": 8,
+    "parity": "none",
+    "stopBits": 1,
+    "slaveId": 1,
+    "reopenMs": 5000,
+    "discardEcho": true
+  },
+  "poll": {
+    "_说明": "轮询节奏。协议 §10 建议扫描周期 ≥ 5s，帧间静默 ≥ t3.5（9600 下留 10ms）",
+    "intervalMs": 5000,
+    "topologyIntervalMs": 60000,
+    "timeoutMs": 1500,
+    "timeoutAllMs": 3000,
+    "retry": 2,
+    "frameGapMs": 10,
+    "maxCountPerRequest": 100
+  },
+  "leaves": {
+    "_说明": "count = 接进来的叶子片数（当前 8）；sort 固定为 sid；staleMs 超时判定；onStale = hold 保留上次值 / null 置空",
+    "count": 8,
+    "sort": "sid",
+    "staleMs": 15000,
+    "onStale": "hold"
+  },
+  "mapping": {
+    "_说明": "叶子 → 风柜风口的顺序表。按数组顺序（= 风柜从上到下、每个风柜先左后右）依次对应排序后的第 1..N 片叶子。fan 的编号与 PLC 点位表的设备名一致（点位表 1:K/B1 … 8:H/A）。",
+    "cabinets": [
+      {
+        "id": "AHU-B1",
+        "ports": [
+          {
+            "fan": "K/B1",
+            "which": "inlet"
+          },
+          {
+            "fan": "H/B1",
+            "which": "outlet"
+          }
+        ]
+      },
+      {
+        "id": "AHU-B2",
+        "ports": [
+          {
+            "fan": "K/B2",
+            "which": "inlet"
+          },
+          {
+            "fan": "H/B2",
+            "which": "outlet"
+          }
+        ]
+      },
+      {
+        "id": "AHU-B3",
+        "ports": [
+          {
+            "fan": "K/B3",
+            "which": "inlet"
+          },
+          {
+            "fan": "H/B3",
+            "which": "outlet"
+          }
+        ]
+      },
+      {
+        "id": "AHU-A",
+        "ports": [
+          {
+            "fan": "K/A",
+            "which": "inlet"
+          },
+          {
+            "fan": "H/A",
+            "which": "outlet"
+          }
+        ]
+      }
+    ],
+    "_zones说明": "叶子 → 房间的顺序表（数与 leaves.count 对齐）。房间名必须与前端 zones 一致，否则前端匹配不上。",
+    "zones": [
+      "站厅公共区",
+      "站台公共区",
+      "设备管理区",
+      "站厅A端",
+      "站厅B端",
+      "站台A端",
+      "站台B端",
+      "通道出入口"
+    ]
+  },
+  "push": {
+    "_说明": "WebSocket 推送节奏。diffOnly = 只推变化的测点（契约 §3 要求）",
+    "intervalMs": 2000,
+    "heartbeatMs": 30000,
+    "diffOnly": true
+  },
+  "store": {
+    "_说明": "落盘目录（相对 server/）。历史按天一个 ndjson 文件，每片叶子最多留 historyDepthPerLeaf 条",
+    "dir": "data",
+    "historyEnabled": true,
+    "historyDepthPerLeaf": 2000,
+    "_historyKeepDays说明": "按天历史文件保留天数（0 = 永久保留）。8 叶 5 秒一轮约 1.8MB/天，攒一年就是 650MB",
+    "historyKeepDays": 90
+  },
+  "debug": {
+    "_说明": "调试台。traceKeepDays = 回包存档（data/frames-日期.ndjson）保留天数，0 = 不落盘只留内存轨迹",
+    "traceKeepDays": 1
+  },
+  "modbus": {
+    "_说明": "Modbus TCP 通道（后端=客户端 → PLC=服务端）。点位表内置在 server/src/modbus/points.js，这里只填连接参数。默认只读，确认联调 OK 再开写入。",
+    "enabled": false,
+    "host": "192.0.2.10",
+    "port": 502,
+    "unit": 1,
+    "timeoutMs": 2000,
+    "pollMs": 5000,
+    "maxReadRegs": 100,
+    "addrBase": 1,
+    "boolFc": 1,
+    "writeEnabled": false,
+    "verifyWrite": true,
+    "doWriteEnabled": false
+  },
+  "linkage": {
+    "_说明": "温湿度联动上报：定时把 485 采集的区域最高温湿度写给 PLC（4x00291~298）。温度上限仅前端修改时下发到 4x00301/308/315/322。",
+    "enabled": false,
+    "reportMs": 10000,
+    "zoneMap": "",
+    "pushLimit": true
+  },
+  "energy": {
+    "_说明": "能耗累计。accountingMode=power-integral 用瞬时功率积分；vfd-counter 用变频器累计电量表底差值。启用表底法前，必须现场核实三个寄存器各自的换算倍率。",
+    "partialMode": false,
+    "accountingMode": "power-integral",
+    "counter": {
+      "energyKwhFactor": 1,
+      "energyMwhFactor": 1000,
+      "energyGwhFactor": 1000000,
+      "maxPowerKw": 300
+    }
+  },
+  "simulate": {
+    "_说明": "仅 transport.mode = sim 时生效。batteryMode：drift 缓慢下降 / zero 复现真机恒 0 / fixed 不动",
+    "leafCount": 8,
+    "nodes": [
+      17,
+      18,
+      21,
+      24
+    ],
+    "batteryMode": "drift",
+    "dropRate": 0,
+    "offline": false,
+    "jitter": true
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080,
+    "staticDir": "../dist",
+    "cors": false,
+    "_cors说明": "跨域访问开关。同源部署（大屏 / 设置页 / 接口都由本机 8080 提供）不需要它，默认关闭；打开等于允许任意站点在浏览器里调用本服务的写接口。只有用 vite 开发服务器（5173）直连后端调试时才需要临时打开。",
+    "_openBrowser说明": "一体机上推荐 true：服务起来后自动打开浏览器。改成 false 则只起服务不开窗。",
+    "openBrowser": true
+  },
+  "auth": {
+    "_说明": "本轮只做登录态，权限仍在前端判断；账号沿用前端 DEFAULT_STATE.users",
+    "enabled": true,
+    "tokenTtlMs": 43200000
+  },
+  "log": {
+    "level": "info",
+    "toFile": true,
+    "dir": "logs",
+    "keepDays": 7
+  },
+  "sim": {
+    "_说明": "模拟维度解耦（r9d）：transport.mode=sim 仍是「全模拟」总开关（叶子+PLC 都模拟，向后兼容）。在真实链路（tcp/serial）下，可单独叠加某一侧模拟：leaves=true 叶子温湿度走内置模拟从站，PLC 照常连真实设备；plc=true PLC 侧数据按出厂演示值显示。两者默认 false，改完需重启。",
+    "leaves": false,
+    "plc": false
+  }
+}

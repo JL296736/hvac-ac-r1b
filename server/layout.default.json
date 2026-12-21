@@ -1,0 +1,58 @@
+{
+  "_note": "由 server/tools/gen-layout.mjs 从 src/core/layout.ts 的 autoLayout() 生成，不要手改",
+  "designW": 1920,
+  "designH": 880,
+  "modules": [
+    "cabinet",
+    "th",
+    "energy",
+    "saving",
+    "alarm",
+    "month",
+    "year"
+  ],
+  "layout": {
+    "cabinet": {
+      "x": 400,
+      "y": 0,
+      "w": 1120,
+      "h": 880
+    },
+    "th": {
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 432
+    },
+    "energy": {
+      "x": 0,
+      "y": 448,
+      "w": 184,
+      "h": 432
+    },
+    "saving": {
+      "x": 200,
+      "y": 448,
+      "w": 184,
+      "h": 432
+    },
+    "alarm": {
+      "x": 1536,
+      "y": 0,
+      "w": 384,
+      "h": 282
+    },
+    "month": {
+      "x": 1536,
+      "y": 298,
+      "w": 384,
+      "h": 282
+    },
+    "year": {
+      "x": 1536,
+      "y": 596,
+      "w": 384,
+      "h": 284
+    }
+  }
+}

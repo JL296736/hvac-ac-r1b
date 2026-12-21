@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>协议调试台 · 空调大屏</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#16213b; --card2:#1c2942; --line:#263449; --text:#e2e8f0;
+    --dim:#8494ad; --muted:#a8b6cc; --brand:#3b82f6; --ok:#22c55e; --warn:#f59e0b;
+    --danger:#ef4444; --accent:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:13.5px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:12px;padding:11px 18px;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  .spacer{flex:1}
+  button{font:inherit;border:1px solid var(--line);background:var(--card2);color:var(--text);
+    padding:6px 13px;border-radius:6px;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--brand);color:#fff}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.warn{background:var(--warn);border-color:var(--warn);color:#1f1300}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .badge{display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border-radius:20px;
+    font-size:12px;font-weight:600;border:1px solid var(--line)}
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .badge.auto{color:var(--ok);border-color:#1a4d2e;background:#0f2a1a}
+  .badge.manual{color:var(--warn);border-color:#5c4314;background:#2a1f08}
+  .badge.off{color:var(--dim)}
+  .wrap{max-width:1280px;margin:0 auto;padding:16px 18px 60px}
+  .banner{display:none;margin:0 0 14px;padding:10px 14px;border-radius:8px;font-size:13px;
+    background:#2a1f08;border:1px solid #5c4314;color:#fcd9a0}
+  .banner.show{display:block}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  section>h2{margin:0;padding:10px 15px;font-size:14px;background:var(--card2);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px}
+  section>h2 small{font-weight:400;color:var(--dim);font-size:11.5px}
+  .body{padding:13px 15px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
+  .row:last-child{margin-bottom:0}
+  label.lb{color:var(--muted);font-size:12px;min-width:60px}
+  input,select,textarea{font:inherit;background:#0d1526;color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:5px 9px}
+  input:focus,textarea:focus{outline:none;border-color:var(--brand)}
+  textarea{width:100%;min-height:74px;resize:vertical;font-family:Consolas,Menlo,monospace;font-size:12.5px;
+    letter-spacing:.4px}
+  .meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+  .meta b{color:var(--text);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--dim);font-weight:500;background:#131c30;font-size:11.5px}
+  td.num{font-variant-numeric:tabular-nums;text-align:right}
+  .num{font-variant-numeric:tabular-nums}
+  .ok{color:var(--ok)} .err{color:var(--danger)} .warnc{color:var(--warn)} .dim{color:var(--dim)}
+  .pv{margin-top:9px;padding:9px 12px;border-radius:7px;font-size:12.5px;
+    background:#10233a;border:1px solid #1d3a5c;line-height:1.7}
+  .pv.err{background:#2a1215;border-color:#5c1f24;color:#ffb3b3}
+  .pv.write{background:#2a1f08;border-color:#5c4314;color:#fcd9a0}
+  .frame{font-family:Consolas,Menlo,monospace;font-size:11.5px;word-break:break-all;
+    color:var(--accent);max-width:340px}
+  .frame.empty{color:var(--dim)}
+  .rawline{display:flex;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .rawline:last-child{border-bottom:none}
+  .rawline .k{width:76px;flex:none;color:var(--dim)}
+  .rawline .v{flex:1;word-break:break-all;font-family:Consolas,Menlo,monospace}
+  .hint{color:var(--dim);font-size:12px;margin-top:7px;line-height:1.7}
+  .grid2{display:flex;gap:14px;flex-wrap:wrap}
+  .grid2>div{flex:1 1 300px;min-width:280px}
+  #toast{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:8px}
+  .toast{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--brand);
+    border-radius:7px;padding:9px 14px;font-size:12.5px;max-width:440px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast.ok{border-left-color:var(--ok)} .toast.err{border-left-color:var(--danger)}
+  .toast.warn{border-left-color:var(--warn)}
+  .chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;cursor:pointer}
+  .chk.off{opacity:.45}
+  .hexline{margin-top:6px;font-family:Consolas,Menlo,monospace;font-size:11.5px;color:var(--dim);
+    word-break:break-all;letter-spacing:.3px}
+  /* 格式切换：HEX 帧 / AT 指令 */
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--card2)}
+  .segb{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;font-size:12px;cursor:pointer;
+    color:var(--muted);border-right:1px solid var(--line)}
+  .segb:last-child{border-right:none}
+  .segb input{margin:0}
+  .segb.on{background:var(--brand);color:#fff}
+  .st{padding:1px 7px;border-radius:9px;font-size:11px}
+  .st.ok{background:#0f2a1a;color:var(--ok)} .st.stale{background:#2a1f08;color:var(--warn)}
+  /* ---- 实时轨迹：新行高亮 + 分段视图 ---- */
+  @keyframes freshIn{from{background:#1e3a5f}to{background:transparent}}
+  tr.fresh>td{animation:freshIn 2.4s ease-out}
+  tr.masterseg>td{background:var(--card2);color:var(--accent);font-weight:600;font-size:12px}
+  .segbox{border-top:1px solid var(--line);padding:10px 14px;background:#101a30}
+  .segbox h3{margin:0 0 6px;font-size:13px;color:var(--accent)}
+  .segbox .seghead{color:var(--warn);font-weight:600;margin:8px 0 2px;font-size:12.5px}
+  .segbox .segline{font-family:Consolas,monospace;font-size:12px;color:var(--muted);
+    white-space:pre;padding-left:14px}
+  .segbox .segline b{color:var(--text);font-weight:600}
+  .segbox .close{float:right;cursor:pointer;color:var(--dim);font-size:12px}
+  .segbox .meta{color:var(--dim);font-size:12px;margin-bottom:4px}
+  .dec{color:var(--accent);font-size:12px;margin-bottom:2px;line-height:1.5;white-space:pre-line}
+</style>
+  <script src="/assets/tools-auth.js?v=20261214-r9q2"></script>
+</head>
+<body>
+<header>
+  <h1>协议调试台</h1>
+  <span class="badge off" id="modeBadge"><span class="dot"></span><span>连接中…</span></span>
+  <span class="spacer"></span>
+  <span class="meta" id="meta"></span>
+  <a href="/">← 返回大屏</a>
+  <a href="/settings.html">运行设置</a>
+          <button id="btnRefresh" title="立即刷新">刷新</button>
+      <button id="btnListen" title="被动监听：停发周期请求，设备主动上来的数据一到就读回显示；手动读/下发仍可用；关闭即恢复自动轮询">🎤 监听模式（不发周期请求）</button>
+      <button class="primary" id="btnAuto">恢复自动轮询</button>
+  <button class="warn" id="btnManual">切到手动轮询（暂停采集）</button>
+</header>
+
+<div class="wrap">
+  <div class="banner" id="banner"></div>
+
+  <section>
+    <h2>手动操作 <small>自动采集已暂停时，串口完全空闲，可以反复读而不和定时任务抢线</small></h2>
+    <div class="body">
+      <div class="row">
+        <button id="btnOnce">读一轮（0x42 → 0x43 → 0x41）</button>
+        <button data-what="node">读节点表 0x42</button>
+        <button data-what="leaf">读叶子表 0x43</button>
+        <button data-what="data">读叶子数据 0x41</button>
+        <label class="lb">起始 S#</label><input id="pStart" value="1" style="width:64px">
+        <label class="lb">片数</label><input id="pCount" value="0" style="width:64px" title="0 = 从起始 S# 一路取到最后">
+        <button id="btnPoll">催一次（立刻跑完整一轮）</button>
+      </div>
+      <div class="hint" id="modeHint"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>叶子实时值 <small>上屏顺序（S# 升序）；超过 staleMs 没更新会标黄</small></h2>
+    <div class="body" style="padding:0">
+      <table>
+        <thead><tr>
+          <th style="width:56px">槽位</th><th style="width:56px">S#</th><th style="width:70px">节点</th>
+          <th>温度</th><th>湿度</th><th>CO₂</th><th>电量</th><th style="width:60px">心跳</th><th style="width:70px">状态</th>
+        </tr></thead>
+        <tbody id="leafBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>自定义指令下发 <small>发之前先看清这一帧到底是什么：从站几号、功能码、读还是写</small></h2>
+    <div class="body">
+      <div class="row">
+        <div class="seg">
+          <label class="segb"><input type="radio" name="fmt" value="hex" checked>HEX 帧</label>
+          <label class="segb"><input type="radio" name="fmt" value="at">AT 指令</label>
+        </div>
+        <span class="spacer"></span>
+        <label class="chk"><input type="checkbox" id="rawCrc" checked>自动补 CRC</label>
+        <label class="chk" id="crlfWrap"><input type="checkbox" id="rawCrlf" checked>补 \r\n</label>
+        <label class="lb">超时</label><input id="rawTmo" value="1500" style="width:70px" title="毫秒">
+        <button id="btnRawClear">清空</button>
+      </div>
+      <div class="row" id="presetRow"></div>
+      <textarea id="rawHex" placeholder="01 42 00 00 00 00   ← 十六进制，空格 / 逗号 / 0x 前缀都可以"></textarea>
+      <div class="pv" id="rawPreview">在上面填一帧，这里会显示解析结果</div>
+      <div class="row" style="margin-top:9px">
+        <button class="primary" id="btnSend">下发</button>
+        <span class="hint" id="rawNote" style="margin:0"></span>
+      </div>
+      <div id="rawOut" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>报文轨迹 <small>实时滚动 · 新回包自动亮起</small>
+      <span class="spacer"></span>
+      <label style="font-size:12px;font-weight:400;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+        <input type="checkbox" id="rxOnly"> 只看回包
+      </label>
+      <button id="btnFrames" style="padding:3px 10px;font-size:12px">当日回包存档</button>
+      <button id="btnTraceClear" style="padding:3px 10px;font-size:12px">清空</button>
+    </h2>
+    <div class="body" style="padding:0">
+      <table>
+        <thead><tr>
+          <th style="width:74px">时间</th><th style="width:46px">方向</th><th style="width:60px">功能码</th>
+          <th>报文（HEX）</th><th style="width:110px">说明</th>
+        </tr></thead>
+        <tbody id="traceBody"></tbody>
+      </table>
+    </div>
+    <div id="frameDetail" style="display:none"></div>
+    <div id="framesOut" style="display:none"></div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict'
+  var $ = function (s) { return document.querySelector(s) }
+  var state = null, idleLeft = null, tickTimer = null, busy = false
+
+  /* ---------------- 基础 ---------------- */
+
+  function token() {
+    try {
+      return (sessionStorage.getItem('wfzl_token') || localStorage.getItem('wfzl_token_persist') || localStorage.getItem('wfzl_write_token') || sessionStorage.getItem('ac_debug_token') || localStorage.getItem('ac_token') || '').trim()
+    } catch (e) { return '' }
+  }
+
+  function toast(msg, kind) {
+    var el = document.createElement('div')
+    el.className = 'toast ' + (kind || '')
+    el.textContent = msg
+    $('#toast').appendChild(el)
+    setTimeout(function () { el.remove() }, kind === 'err' ? 6000 : 3200)
+  }
+
+  function api(path, opts) {
+    opts = opts || {}
+    var headers = { 'Content-Type': 'application/json' }
+    if (token()) headers.Authorization = 'Bearer ' + token()
+    return fetch(path, {
+      method: opts.method || 'GET', headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {} }).then(function (j) {
+        if (!r.ok) {
+          var e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; e.body = j; throw e
+        }
+        return j
+      })
+    })
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  }
+  function hex2(b) { return ('0' + (b & 0xff).toString(16).toUpperCase()).slice(-2) }
+  function fmt(v, unit, digits) {
+    if (v === null || v === undefined) return '<span class="dim">--</span>'
+    var n = digits === undefined ? v : Number(v).toFixed(digits)
+    return '<span class="num">' + n + '</span><span class="dim" style="font-size:10.5px"> ' + (unit || '') + '</span>'
+  }
+  function crc16(bytes) {
+    var c = 0xffff
+    for (var i = 0; i < bytes.length; i++) {
+      c ^= bytes[i]
+      for (var j = 0; j < 8; j++) c = (c & 1) ? ((c >> 1) ^ 0xA001) : (c >> 1)
+    }
+    return c & 0xffff
+  }
+
+  /* ---------------- 状态渲染 ---------------- */
+
+  function renderStatus(s) {
+    state = s
+    var badge = $('#modeBadge')
+    badge.className = 'badge ' + (s.manual ? 'manual' : 'auto')
+    badge.innerHTML = '<span class="dot"></span><span>' + (s.manual ? '手动轮询' : '自动轮询') + '</span>'
+
+    var lk = s.link || {}, rt = s.rtu || {}
+    /* link.transport 是 transport.describe() 的对象，直接拼会显示成 [object Object] */
+    var tr = lk.transport || {}
+    var trText = typeof tr === 'string'
+      ? tr
+      : [tr.kind || '', tr.port || '', tr.baudRate ? tr.baudRate + 'bps' : ''].filter(Boolean).join(' · ')
+    $('#meta').innerHTML =
+      '<span>链路 <b class="' + (lk.open ? 'ok' : 'err') + '">' + (lk.open ? '已建立' : '未建立') + '</b></span>' +
+      '<span>' + esc(trText || '—') + '</span>' +
+      '<span>收 <b>' + (rt.ok || 0) + '</b> · 超时 <b>' + (rt.timeout || 0) + '</b> · CRC错 <b>' + (rt.crcError || 0) + '</b> · 异常 <b>' + (rt.exception || 0) + '</b></span>' +
+      '<span>叶子 <b>' + (s.leaves || []).length + '</b> 片</span>' +
+      '<span>调试台读 <b>' + (s.reads || 0) + '</b> 次 · 下发 <b>' + (s.rawSends || 0) + '</b> 次</span>' +
+      (s.paused !== s.manual ? '<span class="warnc">⚠ 模式与实际暂停状态不一致</span>' : '')
+
+    var banner = $('#banner')
+    if (s.manual) {
+      banner.className = 'banner show'
+      banner.innerHTML = '<b>自动采集已暂停。</b>调试结束后请点「恢复自动轮询」；即使忘了，' +
+        '空闲 <b id="idleLeft">--</b> 后系统也会自己恢复。'
+      idleLeft = s.idleLeftSec
+      renderIdle()
+    } else {
+      banner.className = 'banner'
+      idleLeft = null
+    }
+
+    $('#btnAuto').disabled = !s.manual || busy
+    $('#btnManual').disabled = s.manual || busy
+    $('#btnPoll').disabled = busy
+    $('#btnOnce').disabled = busy
+    $('#btnSend').disabled = busy || !analyse().full
+    document.querySelectorAll('[data-what]').forEach(function (b) { b.disabled = busy })
+
+    /* 监听模式：按钮态。自动轮询相关按钮禁用（监听本来就停周期采集）；
+       手动读/下发放行 —— 应答由主站记一次，监听器在途时让路，不会重复显示 */
+    var lst = !!s.listen
+    var bl = $('#btnListen')
+    bl.textContent = lst ? '● 监听中 · 点此停止' : '🎤 监听模式（不发周期请求）'
+    bl.disabled = busy
+    if (lst) {
+      $('#btnAuto').disabled = true
+      $('#btnManual').disabled = true
+    }
+
+    $('#modeHint').innerHTML = lst
+      ? '监听模式中：自动轮询已停，设备主动上来的数据一到就进轨迹（文本行直接显示中文）；也可以照常「读一轮 / 单步读 / 下发指令」，应答只显示一次。关闭监听后恢复自动轮询。'
+      : s.manual
+        ? '自动采集已暂停，串口空闲。可以反复点「读一轮」或单步读，不会和定时任务抢串口。'
+        : '自动模式按配置周期定时采集，页面上的数会自己更新。要逐帧调试先切到手动，或打开监听模式看设备主动上报。'
+
+    renderLeaves(s.leaves || [])
+    renderTrace()
+  }
+
+  function renderIdle() {
+    var el = document.getElementById('idleLeft')
+    if (!el || idleLeft === null) return
+    var m = Math.floor(idleLeft / 60), sec = idleLeft % 60
+    el.textContent = (m > 0 ? m + ' 分 ' : '') + sec + ' 秒'
+  }
+
+  function renderLeaves(list) {
+    if (!list.length) {
+      $('#leafBody').innerHTML = '<tr><td colspan="9" class="dim">还没有数据</td></tr>'
+      return
+    }
+    $('#leafBody').innerHTML = list.map(function (l) {
+      return '<tr>' +
+        '<td class="num dim">' + (l.index + 1) + '</td>' +
+        '<td class="num">' + l.sid + '</td>' +
+        '<td class="num dim">0x' + hex2(l.node) + '</td>' +
+        '<td>' + fmt(l.temp, '℃', 1) + '</td>' +
+        '<td>' + fmt(l.humidity, '%', 0) + '</td>' +
+        '<td>' + fmt(l.co2, 'ppm', 0) + '</td>' +
+        '<td>' + fmt(l.battery, '%', 0) + '</td>' +
+        '<td class="num dim">' + (l.hb == null ? '—' : l.hb) + '</td>' +
+        '<td><span class="st ' + (l.stale ? 'stale' : 'ok') + '">' + (l.stale ? '超时' : '正常') + '</span></td>' +
+        '</tr>'
+    }).join('')
+  }
+
+  /* ---------------- 报文轨迹：实时增量滚动 ----------------
+   * 页面每 2 秒拿着"上次看到的位置"(lastSeq) 问后端要新帧 —— 来一帧亮一帧，
+   * 不再整表重绘，也不用等手动操作。0x41 回包可以「按 MASTER 分段」拆开看。 */
+  var lastSeq = 0
+  var traceRows = []          // 本地副本，新的在前（最多 2000 条；更早的靠当日存档补齐）
+  var freshCount = 0          // 本批新到的条数（渲染时加高亮）
+  var seeded = false          // 当日存档只补一次（页面刚打开时的历史回填）
+
+  function segInfo(hex) {
+    /* 0x41 回包 → 按 MASTER（节点）分组的结构；不是 0x41 数据回包返回 null。
+       帧：addr fc count + N×(sid node 电量 co2(u16) temp(s16) hum(u16) hb) + crc */
+    var bytes = String(hex || '').split(/\s+/).filter(Boolean).map(function (x) { return parseInt(x, 16) })
+    if (bytes.length < 5 || bytes[1] !== 0x41) return null
+    var n = bytes[2]
+    if (!n || 3 + n * 10 + 2 !== bytes.length) return null
+    var groups = [], byNode = {}
+    for (var i = 0; i < n; i++) {
+      var o = 3 + i * 10
+      var rec = {
+        sid: bytes[o], node: bytes[o + 1], battery: bytes[o + 2],
+        co2: bytes[o + 3] * 256 + bytes[o + 4],
+        tempRaw: bytes[o + 5] * 256 + bytes[o + 6],
+        humRaw: bytes[o + 7] * 256 + bytes[o + 8],
+        hb: bytes[o + 9],
+        hex: bytes.slice(o, o + 10).map(hex2).join(' ')
+      }
+      rec.temp = rec.tempRaw === 0x8000 ? null : ((rec.tempRaw << 16 >> 16) / 10)
+      rec.hum = rec.humRaw === 0xffff ? null : rec.humRaw / 10
+      rec.co2 = rec.co2 === 0xffff ? null : rec.co2
+      if (!byNode[rec.node]) { byNode[rec.node] = { node: rec.node, recs: [] }; groups.push(byNode[rec.node]) }
+      byNode[rec.node].recs.push(rec)
+    }
+    return { count: n, groups: groups }
+  }
+
+  function segHtml(info, title) {
+    var out = '<div class="segbox"><span class="close" data-segclose>收起 ×</span>' +
+      '<h3>' + esc(title || '0x41 response · grouped by MASTER (node)') + '</h3>' +
+      '<div class="meta">' + info.count + ' leaves · ' + info.groups.length + ' MASTER nodes</div>'
+    info.groups.forEach(function (g) {
+      out += '<div class="seghead">── MASTER 0x' + hex2(g.node) + ' · ' + g.recs.length + ' leaves ──</div>'
+      g.recs.forEach(function (r) {
+        out += '<div class="segline">S' + r.sid +
+          ' · <b>' + (r.temp == null ? '--' : r.temp.toFixed(1)) + '°C</b>' +
+          ' · ' + (r.hum == null ? '--' : r.hum.toFixed(1)) + '%RH' +
+          ' · ' + (r.co2 == null ? '--' : r.co2) + 'ppm' +
+          ' · BAT ' + r.battery + '%' +
+          ' · hb ' + r.hb +
+          '　<span class="dim">' + r.hex + '</span></div>'
+      })
+    })
+    return out + '</div>'
+  }
+
+  /* 自动解码：不用现场对着 HEX 手抠。按功能码 + 方向解出人话；
+     解不了的帧（乱码 / 自定义下发）回空串，就只显示 HEX */
+  /* 解码文案用英文：现场对着报文核对时，协议术语（read/leaf/node/exception）
+     和 HEX 混排比中文宽字形更整齐；界面按钮/提示仍是中文 */
+  var EXC_TEXT = { 1: 'invalid function', 2: 'invalid address', 3: 'invalid quantity' }
+  /* 设备主动上报的可能是文本行（ASCII，或带中文的 UTF-8，如
+     "MASTER-A | [断点] 0x10 -> 0x11 这一段不通"）—— 不是二进制协议帧，直接解出人话。
+     判据：除了 \t \r \n 没有其它控制字节（二进制帧几乎必含控制字节）。 */
+  function looksLikeText(b) {
+    for (var i = 0; i < b.length; i++) {
+      var c = b[i]
+      if (c < 0x20 && c !== 9 && c !== 10 && c !== 13) return false
+    }
+    return true
+  }
+  function decodeText(b) {
+    /* 优先按 UTF-8 严格解（fatal:true 解不动会抛错，说明不是合法 UTF-8） */
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b))
+    } catch (e) { /* 老内核没有 TextDecoder 或字节不是合法 UTF-8：退回 ASCII */
+    }
+    var out = ''
+    for (var i = 0; i < b.length; i++) {
+      var c = b[i]
+      out += (c >= 0x20 && c < 0x7f) ? String.fromCharCode(c) : (c === 13 || c === 10 ? '' : '·')
+    }
+    return out
+  }
+  function decodeTrace(t) {
+    var b = String(t.hex || '').split(/\s+/).filter(Boolean).map(function (x) { return parseInt(x, 16) })
+    if (b.length < 4) return ''
+    /* 先排除"长度正好符合协议帧结构"的二进制帧：只有结构对不上的才按文本解 */
+    var fcGuess = t.fc != null ? t.fc : b[1]
+    var base = fcGuess & 0x7f
+    var n2 = b[2] || 0
+    var binaryShape = (base === 0x42 && b.length === 69) || (base === 0x43 && b.length === 260) ||
+      (base === 0x41 && n2 <= 100 && b.length === 3 + n2 * 10 + 2)
+    if (!binaryShape && looksLikeText(b)) {
+      /* 多行文本直接换行显示（.dec 有 white-space:pre-line，\n 会真的断行） */
+      var txt = decodeText(b).replace(/\r/g, '').split('\n').filter(function (s) { return s.trim() }).join('\n')
+      if (txt.trim()) return '文本: ' + txt
+    }
+    var fc = t.fc != null ? t.fc : b[1]
+    if (fc & 0x80) return 'Exception response · code 0x' + hex2(b[2] || 0) + (EXC_TEXT[b[2]] ? ' (' + EXC_TEXT[b[2]] + ')' : '')
+    if (fc === 0x41) {
+      if (t.dir === 'tx') {
+        /* 请求：addr fc 起始S#(1) 数量(1) 节点(1) crc */
+        if (b.length < 5) return 'Read leaf data'
+        return 'Read leaf data · start S' + b[2] + ' · ' + (b[3] === 0 ? 'all' : b[3] + ' leaves') +
+          (b[4] ? ' · node 0x' + hex2(b[4]) : '')
+      }
+      var n = b[2]
+      if (!n || b.length !== 3 + n * 10 + 2) return ''
+      var parts = []
+      for (var i = 0; i < n; i++) {
+        var o = 3 + i * 10
+        var tempRaw = b[o + 5] * 256 + b[o + 6], humRaw = b[o + 7] * 256 + b[o + 8], co2 = b[o + 3] * 256 + b[o + 4]
+        var temp = tempRaw === 0x8000 ? '--' : ((tempRaw << 16 >> 16) / 10)
+        var hum = humRaw === 0xffff ? '--' : humRaw / 10
+        parts.push('S' + b[o] + '(0x' + hex2(b[o + 1]) + ')=' + temp + '°C/' + hum + '%/' + (co2 === 0xffff ? '--' : co2) + 'ppm')
+      }
+      return n + ' leaves: ' + parts.join('  ')
+    }
+    if (fc === 0x42) {
+      if (t.dir === 'tx') return 'Read node table'
+      if (b.length !== 69 || b[2] !== 0x40) return ''
+      var nodes = []
+      for (var k = 0; k < 64; k++) if (b[3 + k]) nodes.push('0x' + hex2(k + 1))
+      return nodes.length + ' nodes online: ' + nodes.join(' ')
+    }
+    if (fc === 0x43) {
+      if (t.dir === 'tx') return 'Read leaf table'
+      if (b.length !== 260 || b[2] !== 0xff) return ''
+      var leaves = []
+      for (var s = 1; s <= 255; s++) if (b[3 + s - 1]) leaves.push('S' + s + '→0x' + hex2(b[3 + s - 1]))
+      return leaves.length + ' leaves registered: ' + leaves.join(' ')
+    }
+    return ''
+  }
+
+  function traceRowHtml(t, fresh) {
+    var dirCls = t.dir === 'tx' ? 'ok' : (t.dir === 'rx' ? '' : 'err')
+    var dirText = t.dir === 'tx' ? '发 →' : (t.dir === 'rx' ? '收 ←' : '超时')
+    var seg = t.dir === 'rx' && t.hex && segInfo(t.hex)
+    var dec = decodeTrace(t)
+    return '<tr' + (fresh ? ' class="fresh"' : '') + '>' +
+      '<td class="num dim">' + (t.at || '').slice(11, 19) + '</td>' +
+      '<td class="' + dirCls + '">' + dirText + '</td>' +
+      '<td class="num">' + (t.fc == null ? '—' : '0x' + hex2(t.fc)) + '</td>' +
+      '<td>' + (dec ? '<div class="dec">' + esc(dec) + '</div>' : '') +
+      '<div class="frame' + (t.hex ? '' : ' empty') + '">' + (t.hex ? esc(t.hex) : '—') + '</div></td>' +
+      '<td class="dim">' + esc(t.note || '') +
+      (seg ? '<br><a href="javascript:void(0)" data-seg="' + t.hex + '">▸ 按 MASTER 分段</a>' : '') +
+      '</td></tr>'
+  }
+
+  function renderTrace() {
+    var rxOnly = $('#rxOnly').checked
+    var list = rxOnly ? traceRows.filter(function (t) { return t.dir === 'rx' }) : traceRows
+    if (!list.length) {
+      $('#traceBody').innerHTML = '<tr><td colspan="5" class="dim">' +
+        (rxOnly ? '还没有回包（等一轮采集，或手动读一次）' : '暂无记录（采集或下发一次就有了）') + '</td></tr>'
+      return
+    }
+    var freshLeft = freshCount
+    $('#traceBody').innerHTML = list.map(function (t) {
+      var f = freshLeft > 0
+      if (f) freshLeft--
+      return traceRowHtml(t, f)
+    }).join('')
+  }
+
+  function loadTrace() {
+    return api('/api/v1/debug/trace?since=' + lastSeq + '&limit=1000').then(function (j) {
+      if (j.cleared) {                     /* 后端清空过缓冲：本地也清，下一拍整表重来 */
+        lastSeq = 0; traceRows = []; freshCount = 0
+        return loadTrace()
+      }
+      var items = j.items || []
+      if (typeof j.lastSeq === 'number') lastSeq = Math.max(lastSeq, j.lastSeq)
+      if (items.length) {
+        freshCount = items.length
+        traceRows = items.concat(traceRows)
+        if (traceRows.length > 2000) traceRows.length = 2000
+      }
+      renderTrace()
+    }).catch(function () { /* 轨迹拉不到不影响主流程 */ })
+  }
+
+  /* 页面刚打开时，内存轨迹（后端 1000 条）之前的帧用当日存档补上 ——
+     只补比轨迹里最旧一帧更早的，避免和实时轨迹重复 */
+  function seedArchive() {
+    if (seeded) return
+    seeded = true
+    api('/api/v1/debug/frames?limit=2000').then(function (j) {
+      if (!j.items || !j.items.length) return
+      var oldest = Infinity
+      traceRows.forEach(function (t) { if (t.t && t.t < oldest) oldest = t.t })
+      if (!isFinite(oldest)) oldest = Date.now()
+      var older = j.items.filter(function (f) { return Date.parse(f.at) < oldest })
+      if (!older.length) return
+      traceRows = traceRows.concat(older)          // 存档是旧→新，接在尾部正好
+      if (traceRows.length > 2000) traceRows.length = 2000
+      renderTrace()
+    }).catch(function () { /* 存档拉不到就只看实时轨迹 */ })
+  }
+
+  function refresh() {
+    return api('/api/v1/debug/status').then(renderStatus).catch(function (e) {
+      var badge = $('#modeBadge')
+      badge.className = 'badge off'
+      badge.innerHTML = '<span class="dot"></span><span>未连接</span>'
+      $('#banner').className = 'banner'
+      toast('连不上后端：' + e.message, 'err')
+    })
+  }
+
+  /* ---------------- 帧分析（下发前先看清）---------------- */
+
+  /* ---------------- 下发格式：HEX 帧 / AT 指令 ----------------
+   * AT 指令走的是 ASCII 文本（"AT+TEMP?\r\n"），不是二进制帧，回包也是 "OK\r\n" 这种字符串，
+   * 没有地址 / 功能码 / CRC。所以 AT 模式走后端透传：不解析帧、不校验 CRC、不重试。
+   */
+  function fmtMode() {
+    var el = document.querySelector('input[name="fmt"]:checked')
+    return el ? el.value : 'hex'
+  }
+  var PRESETS_HEX = [
+    ['42', '0x42 节点表'], ['43', '0x43 叶子表'], ['41all', '0x41 取全部叶子'],
+    ['41one', '0x41 只取 S1'], ['41range', '0x41 取 S1~S7']
+  ]
+  var PRESETS_AT = [
+    ['AT', 'AT（握手）'], ['ATV', 'AT+VERSION?'], ['ATCSQ', 'AT+CSQ?（信号）'],
+    ['ATI', 'ATI（厂商信息）'], ['ATRST', 'AT+RESET']
+  ]
+  var AT_TEXT = { AT: 'AT', ATV: 'AT+VERSION?', ATCSQ: 'AT+CSQ?', ATI: 'ATI', ATRST: 'AT+RESET' }
+  var HEX_TEXT = {
+    '42': '01 42 00 00 00 00', '43': '01 43 00 00 00 00', '41all': '01 41 01 00 00 00',
+    '41one': '01 41 01 01 00 00', '41range': '01 41 01 07 00 00'
+  }
+
+  function renderPresets() {
+    var box = $('#presetRow')
+    var at = fmtMode() === 'at'
+    box.innerHTML = (at ? PRESETS_AT : PRESETS_HEX).map(function (p) {
+      return '<button data-preset="' + p[0] + '" style="padding:4px 10px;font-size:12px">' + p[1] + '</button>'
+    }).join('')
+    Array.prototype.forEach.call(box.querySelectorAll('[data-preset]'), function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-preset')
+        $('#rawHex').value = at ? (AT_TEXT[k] || '') : (HEX_TEXT[k] || '')
+        renderPreview()
+        $('#btnSend').disabled = !analyse().full
+      }
+    })
+  }
+
+  function applyMode() {
+    var at = fmtMode() === 'at'
+    Array.prototype.forEach.call(document.querySelectorAll('.segb'), function (l) {
+      var on = l.querySelector('input').checked
+      l.className = 'segb' + (on ? ' on' : '')
+    })
+    $('#rawHex').placeholder = at
+      ? 'AT+TEMP?   ← ASCII 文本，一行一条；结尾的 \\r\\n 会自动补'
+      : '01 42 00 00 00 00   ← 十六进制，空格 / 逗号 / 0x 前缀都可以'
+    $('#rawCrc').disabled = at
+    $('#crlfWrap').className = 'chk' + (at ? '' : ' off')
+    $('#rawCrlf').disabled = !at
+    $('#rawNote').textContent = at
+      ? 'AT 模式：按 ASCII 原文下发，回包原样收（不解析帧、不校验 CRC、不重试），结果同时显示 ASCII。'
+      : ''
+    renderPresets()
+  }
+
+  function parseHex(s) {
+    var norm = String(s || '').replace(/0x/gi, ' ').replace(/[,;:|]/g, ' ')
+    if (!norm.trim()) return { error: '帧内容为空' }
+    if (/[^0-9a-fA-F\s]/.test(norm)) return { error: '有非十六进制字符' }
+    var bytes = [], tokens = norm.split(/\s+/).filter(Boolean)
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i]
+      if (t.length > 2) {
+        if (t.length % 2) return { error: '「' + t + '」位数是奇数' }
+        for (var k = 0; k < t.length; k += 2) bytes.push(parseInt(t.slice(k, k + 2), 16))
+      } else bytes.push(parseInt(t, 16))
+    }
+    if (!bytes.length) return { error: '帧内容为空' }
+    return { bytes: bytes }
+  }
+
+  var READ_FCS = [0x01, 0x02, 0x03, 0x04, 0x2b, 0x41, 0x42, 0x43]
+  var FC_NAMES = {
+    0x41: '取叶子数据', 0x42: '读节点表', 0x43: '读叶子表',
+    0x03: '读保持寄存器', 0x04: '读输入寄存器', 0x06: '写单个寄存器', 0x10: '写多个寄存器'
+  }
+
+  /** ASCII 文本 → 字节数组；crlf 为真时补 \r\n（AT 模块靠它判断一行结束） */
+  function parseAscii(s, crlf) {
+    var t = String(s == null ? '' : s).replace(/\r?\n$/, '')
+    if (!t.trim()) return { error: 'AT 指令是空的' }
+    var out = [], i
+    for (i = 0; i < t.length; i++) {
+      var c = t.charCodeAt(i)
+      if (c > 0x7f) continue                       /* ASCII 之外的字符串口那头认不出来，跳过 */
+      out.push(c)
+    }
+    if (crlf) out.push(13, 10)
+    if (!out.length) return { error: '没有可用的 ASCII 字符' }
+    return { bytes: out, text: t }
+  }
+
+  /** 前端自己解析一遍：不是校验（以后端为准），是让人在按下发之前就看清发的是什么 */
+  function analyse() {
+    if (fmtMode() === 'at') {
+      var a = parseAscii($('#rawHex').value, $('#rawCrlf').checked)
+      if (a.error) return { error: a.error }
+      return {
+        at: true, body: a.bytes, full: a.bytes, fc: null, slave: null,
+        kind: 'at', name: 'AT 指令（透传）', broadcast: false,
+        crcText: '不补 CRC（ASCII 原文）', hex: a.bytes.map(hex2).join(' '), text: a.text
+      }
+    }
+    var p = parseHex($('#rawHex').value)
+    if (p.error) return { error: p.error }
+    var body = p.bytes
+    if (body.length < 2) return { error: '至少要有地址 + 功能码两个字节' }
+    var fc = body[1]
+    var isRead = READ_FCS.indexOf(fc) >= 0
+    var full = body.slice(), crcText = '不补 CRC'
+    if ($('#rawCrc').checked) {
+      var hasCrc = body.length >= 4 && (function () {
+        var c = crc16(body.slice(0, body.length - 2))
+        return (c & 0xff) === body[body.length - 2] && ((c >> 8) & 0xff) === body[body.length - 1]
+      })()
+      if (!hasCrc) {
+        var c = crc16(body)
+        full.push(c & 0xff, (c >> 8) & 0xff)
+        crcText = '补 CRC ' + hex2(c & 0xff) + ' ' + hex2((c >> 8) & 0xff)
+      } else crcText = '已含正确 CRC'
+    }
+    return {
+      body: body, full: full, fc: fc, slave: body[0],
+      kind: isRead ? 'read' : 'write',
+      name: FC_NAMES[fc] || (fc & 0x80 ? '异常应答帧' : '未知功能码'),
+      broadcast: body[0] === 0,
+      crcText: crcText,
+      hex: full.map(hex2).join(' ')
+    }
+  }
+
+  function renderPreview() {
+    var el = $('#rawPreview'), a = analyse()
+    if (a.error) { el.className = 'pv err'; el.textContent = a.error; return null }
+    if (a.at) {
+      el.className = 'pv'
+      el.innerHTML = '<b>AT 指令</b> · ' + a.full.length + ' 字节（含结尾） · ' + esc(a.crcText) +
+        '<div class="hexline">' + esc(a.hex) + '</div>'
+      return a
+    }
+    el.className = 'pv' + (a.kind === 'write' ? ' write' : '')
+    el.innerHTML = '从站 <b>' + a.slave + '</b> · <b>0x' + hex2(a.fc) + '</b> ' + esc(a.name) +
+      ' · ' + (a.kind === 'write' ? '<b>写（设备会动作）</b>' : '读') +
+      ' · ' + a.full.length + ' 字节 · ' + esc(a.crcText) +
+      (a.broadcast ? ' · <b>广播地址 0</b>' : '')
+    return a
+  }
+
+  function renderRawResult(r) {
+    var rows = []
+    function line(k, v) { rows.push('<div class="rawline"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>') }
+    line('下发', esc(r.sent || '—') + (r.sentText ? '　<span class="dim">ASCII ' + esc(r.sentText) + '</span>' : ''))
+    line('结果', r.ok
+      ? '<span class="ok">成功</span> · ' + r.ms + 'ms' + (r.fc == null ? '' : ' · 功能码 0x' + hex2(r.fc))
+      : '<span class="err">' + esc(r.error || '失败') + '</span>' + (r.ms ? ' · ' + r.ms + 'ms' : ''))
+    if (r.recv) line('回包', '<span style="color:var(--accent)">' + esc(r.recv) + '</span>')
+    /* AT 应答要看 ASCII：HEX 里 4F 4B 看不出是 "OK" */
+    if (r.recvText) line('回包原文', '<span style="color:var(--ok)">' + esc(r.recvText) + '</span>')
+    $('#rawOut').innerHTML = rows.join('')
+    /* 0x41 回包自动按 MASTER（节点）分段 —— 一长串 HEX 里根本看不出哪个叶子是谁的 */
+    var seg = r.recv && segInfo(r.recv)
+    if (seg) $('#rawOut').innerHTML += segHtml(seg, '本次回包 · 按 MASTER（节点）分段')
+  }
+
+  /* ---------------- 动作 ---------------- */
+
+  function setMode(mode) {
+    return api('/api/v1/debug/mode', { method: 'POST', body: { mode: mode, reason: '调试页手动切换' } })
+      .then(function () {
+        toast(mode === 'manual' ? '已暂停自动采集，可以逐帧调试了' : '已恢复自动轮询', 'ok')
+        return refresh()
+      })
+      .catch(function (e) {
+        if (e.status === 401) toast('登录状态失效：请先在大屏用管理员账号登录', 'err')
+        else if (e.status === 403) toast('当前账号没有调试权限：请用管理员账号登录', 'err')
+        else toast('切换失败：' + e.message, 'err')
+      })
+  }
+
+  function doRead(what) {
+    if (busy) return
+    busy = true
+    var body = { what: what }
+    if (what === 'data') {
+      body.start = Number($('#pStart').value) || 1
+      body.count = Number($('#pCount').value) || 0
+    }
+    api('/api/v1/debug/read', { method: 'POST', body: body })
+      .then(function (r) {
+        if (!r.ok) return toast('读取失败：' + (r.error || '未知错误'), 'err')
+        var extra = ''
+        if (r.nodes) extra = '，在册节点 ' + r.nodes.length + ' 个'
+        if (r.map) extra = '，在册叶子 ' + r.map.length + ' 片'
+        if (r.records) extra = '，' + r.records.length + ' 条记录'
+        if (r.steps) extra = '，' + r.steps.length + ' 步 · ' + (r.records || []).length + ' 条记录'
+        toast(what + ' 成功：' + r.ms + 'ms' + extra, 'ok')
+        if (r.steps) {
+          var rows = r.steps.map(function (s) {
+            return '<div class="rawline"><div class="k">' + esc(s.step) + '</div><div class="v" style="color:var(--accent)">' +
+              esc(s.hex || '—') + '</div></div>'
+          })
+          $('#rawOut').innerHTML = rows.join('')
+        } else if (r.hex) {
+          $('#rawOut').innerHTML = '<div class="rawline"><div class="k">回包</div><div class="v" style="color:var(--accent)">' +
+            esc(r.hex) + '</div></div>'
+        }
+      })
+      .catch(function (e) { toast('读取失败：' + e.message, 'err') })
+      .then(function () { busy = false; refresh() })
+  }
+
+  function pollOnce() {
+    if (busy) return
+    busy = true
+    api('/api/v1/debug/poll', { method: 'POST', body: { action: 'once' } })
+      .then(function (r) {
+        toast(r.ok ? ('跑完一轮：' + r.count + ' 片，耗时 ' + r.ms + 'ms') : ('失败：' + (r.error || '')), r.ok ? 'ok' : 'warn')
+      })
+      .catch(function (e) { toast('失败：' + e.message, 'err') })
+      .then(function () { busy = false; refresh() })
+  }
+
+  function sendRaw() {
+    if (busy) return
+    var a = renderPreview()
+    if (!a) return
+    if (a.kind === 'write' && !confirm('这是一帧【写】指令（0x' + hex2(a.fc) + '），设备会真的动作。确定下发？')) return
+    if (a.at && /^AT\+(RESET|RST|RESTORE)/i.test(a.text) &&
+      !confirm('这条是复位类 AT 指令，模块会重启。确定下发？')) return
+    busy = true
+    api('/api/v1/debug/send', {
+      method: 'POST',
+      body: a.at
+        ? { text: a.text, crlf: $('#rawCrlf').checked, waitMs: Number($('#rawTmo').value) || 1500 }
+        : { hex: a.hex, waitMs: Number($('#rawTmo').value) || 1500 }
+    })
+      .then(function (r) {
+        renderRawResult(r)
+        toast(r.ok ? ('下发成功，' + r.ms + 'ms 收到回包') : ('下发失败：' + (r.error || '')), r.ok ? 'ok' : 'err')
+      })
+      .catch(function (e) {
+        if (e.status === 401) toast('登录状态失效：请先在大屏用管理员账号登录', 'err')
+        else if (e.status === 403) toast('当前账号没有调试权限：请用管理员账号登录', 'err')
+        else if (e.status === 400) toast('帧不合法：' + e.message, 'err')
+        else toast('下发失败：' + e.message, 'err')
+      })
+      .then(function () { busy = false; refresh() })
+  }
+
+  /* ---------------- 绑定 ---------------- */
+
+  $('#btnRefresh').onclick = refresh
+  $('#btnAuto').onclick = function () { setMode('auto') }
+  $('#btnManual').onclick = function () { setMode('manual') }
+  $('#btnOnce').onclick = function () { doRead('once') }
+  $('#btnPoll').onclick = pollOnce
+  $('#btnSend').onclick = sendRaw
+  $('#btnRawClear').onclick = function () { $('#rawHex').value = ''; $('#rawOut').innerHTML = ''; renderPreview() }
+  $('#btnTraceClear').onclick = function () {
+    api('/api/v1/debug/trace/clear', { method: 'POST' }).then(function () {
+      lastSeq = 0; traceRows = []; freshCount = 0
+      renderTrace()
+    })
+  }
+  $('#rxOnly').onchange = renderTrace
+  /* 「按 MASTER 分段」与「收起 ×」用事件委托：轨迹行是动态生成的 */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target
+    if (el.getAttribute && el.getAttribute('data-seg')) {
+      var info = segInfo(el.getAttribute('data-seg'))
+      if (!info) return
+      var d = $('#frameDetail')
+      d.style.display = 'block'
+      d.innerHTML = segHtml(info)
+      try { d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) } catch (e) { /* 老内核无所谓 */ }
+      return
+    }
+    if (el.hasAttribute && el.hasAttribute('data-segclose')) {
+      ;['#frameDetail', '#framesOut'].forEach(function (s) {
+        var p = $(s); p.style.display = 'none'; p.innerHTML = ''
+      })
+    }
+  })
+  /* 当日回包存档：每帧收发都落了 data/frames-日期.ndjson，这里读来看。
+     limit=0 = 全天全量，一天的数据也就几 MB，不用截断。 */
+  $('#btnFrames').onclick = function () {
+    var out = $('#framesOut')
+    if (out.style.display !== 'none') { out.style.display = 'none'; return }
+    out.style.display = 'block'
+    out.innerHTML = '<div class="segbox"><div class="meta">正在读取当日存档…</div></div>'
+    api('/api/v1/debug/frames?limit=0').then(function (j) {
+      if (!j.items || !j.items.length) {
+        out.innerHTML = '<div class="segbox"><span class="close" data-segclose>收起 ×</span>' +
+          '<h3>当日回包存档</h3><div class="meta">今天还没有存档。每一帧收发都会自动落到 ' +
+          esc(j.file || 'data\\frames-日期.ndjson') + '（保留 ' + j.keepDays + ' 天），有数据后就能在这里查</div></div>'
+        return
+      }
+      var html = '<div class="segbox"><span class="close" data-segclose>收起 ×</span>' +
+        '<h3>当日回包存档</h3><div class="meta">共 ' + j.total + ' 帧（全部显示）· ' + esc(j.file) +
+        ' · 保留 ' + j.keepDays + ' 天</div>'
+      j.items.slice().reverse().forEach(function (f) {
+        var dec = decodeTrace(f)
+        html += '<div class="segline">' + (f.at || '').slice(11, 19) +
+          '　' + (f.dir === 'tx' ? '发 →' : (f.dir === 'rx' ? '收 ←' : '超时')) +
+          '　' + (f.fc == null ? '' : '0x' + hex2(f.fc)) +
+          (f.ch ? '　(' + esc(f.ch) + ')' : '') +
+          '　<span class="dim">' + esc(f.hex || '') + '</span>' +
+          (f.note ? '　<i>' + esc(f.note) + '</i>' : '') + '</div>' +
+          (dec ? '<div class="dec" style="padding-left:14px;margin-bottom:4px">' + esc(dec) + '</div>' : '')
+      })
+      out.innerHTML = html + '</div>'
+    }).catch(function (e) {
+      out.innerHTML = '<div class="segbox"><div class="meta">读取失败：' + esc(e.message) + '</div></div>'
+    })
+  }
+  $('#rawHex').oninput = function () { renderPreview(); $('#btnSend').disabled = !analyse().full }
+  $('#rawCrc').onchange = renderPreview
+  $('#rawCrlf').onchange = renderPreview
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="fmt"]'), function (r) {
+    r.onchange = function () {
+      /* 清空输入框：HEX 和 AT 是两套东西，留着上一格式的内容会串味
+         （"01 42 00" 当 AT 发下去，设备收到的是一串乱码字符） */
+      $('#rawHex').value = ''
+      $('#rawOut').innerHTML = ''
+      applyMode(); renderPreview()
+      $('#btnSend').disabled = true
+    }
+  })
+  document.querySelectorAll('[data-what]').forEach(function (b) {
+    b.onclick = function () { doRead(b.getAttribute('data-what')) }
+  })
+
+  /* 页面开着的时候自己刷新：手动模式下页面不动，空闲也会一直重置吗？
+     不会 —— 空闲计时由后端按"手动操作"重置，单纯刷新状态不算操作。 */
+  tickTimer = setInterval(function () {
+    if (busy) return
+    refresh()
+  }, 3000)
+  /* 轨迹独立 1 秒一拍：监听模式下设备一上报、下一拍就上屏（"一有数据就读回"） */
+  setInterval(loadTrace, 1000)
+
+  /* ---------------- 监听模式（被动收）----------------
+   * 开关打开：后端对所有渠道一个请求都不发，设备主动上来的数据一来就成帧、
+   * 解码、亮行、落存档 —— 纯"有数据就读，没数据就等"。关闭即恢复自动轮询。 */
+  $('#btnListen').onclick = function () {
+    var want = !(state && state.listen)
+    api('/api/v1/debug/listen', { method: 'POST', body: { on: want } }).then(function (s) {
+      renderStatus(s)
+      toast(want ? '监听已开启：自动轮询已停，设备主动上来的数据会实时进轨迹；手动读/下发仍可用' : '监听已关闭，恢复自动轮询', 'ok')
+    }).catch(function (e) {
+      toast('监听开关失败：' + e.message, 'err')
+    })
+  }
+
+  window.addEventListener('beforeunload', function () {
+    /* 关页面时把采集还回去：手动模式只存在内存里，这条是最后一道保险 */
+    if (state && state.manual) {
+      navigator.sendBeacon && navigator.sendBeacon('/api/v1/debug/mode',
+        new Blob([JSON.stringify({ mode: 'auto', reason: '调试页关闭' })], { type: 'application/json' }))
+    }
+    /* 监听也一样是页面级开关：页面关了就还回自动轮询 */
+    if (state && state.listen) {
+      navigator.sendBeacon && navigator.sendBeacon('/api/v1/debug/listen',
+        new Blob([JSON.stringify({ on: false })], { type: 'application/json' }))
+    }
+  })
+
+  applyMode()
+  renderPreview()
+  refresh()
+  loadTrace().then(seedArchive)   /* 先拉实时轨迹，再用当日存档把更早的帧补齐 */
+})()
+</script>
+<script src="/assets/keyboard.js?v=20261214-kb2"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- index.html — Vite 入口页
+     只做三件事：给出挂载点 <div id="app">、引入 src/main.ts、挂站点图标。
+     真正的界面在 src/App.vue；页面标题改这里。 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>地铁微风智冷系统 示例站点站B端</title>
+  <link rel="icon" href="./assets/favicon-DgAWEEev.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="./assets/index-RoleFix19.js?v=20261214-r9r1"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-SaveState15.css?v=20261111-e">
+  <!-- ===== 顶栏改造（只在 dist 上打的前端补丁） =====
+       1) 去掉标题左侧的小 logo
+       2) 标题放大 + 在中间栏内居中 + 上边距
+       3) 时间仍在标题下方，居中
+       4) 左右两个站名条各自收缩成两段，从中间为标题让出位置 -->
+  <style>
+    /* 三段式：左站名 | 标题 | 右站名，标题占位更宽 */
+    .topbar {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+      align-items: center !important;
+      padding: 14px 18px 14px !important;
+      column-gap: 20px !important;
+    }
+
+    /* 中间标题块：居中 + 更足的上边距 */
+    .topbar .brand {
+      justify-content: center !important;
+      padding-top: 26px !important;
+      padding-bottom: 2px !important;
+      gap: 0 !important;
+      min-width: clamp(260px, 22vw, 420px) !important;
+    }
+    /* 删掉蓝色圈出的小 logo */
+    .topbar .brand .logo { display: none !important; }
+
+    .topbar .brand .brand-txt {
+      align-items: center !important;
+      gap: 3px !important;
+      text-align: center !important;
+    }
+
+    /* 标题：放大约三倍，居中；纯色，灰蓝（贴近主题 --c-muted/#94a3b8 的冷灰蓝） */
+    .topbar .brand h1 {
+      font-size: clamp(34px, 2.95vw, 58px) !important;
+      line-height: 1.1 !important;
+      font-weight: 700 !important;
+      letter-spacing: 4px !important;
+      text-indent: 4px !important; /* 抵消末字字距，视觉真正居中 */
+      text-align: center !important;
+      white-space: nowrap !important;
+      /* 单一色，不渐变 */
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: #a3b8cc !important;
+      color: #a3b8cc !important;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 0 18px rgba(148, 163, 184, .30) !important;
+      filter: none !important;
+    }
+
+    /* 时间紧跟标题下方 */
+    .topbar .brand .clock {
+      justify-content: center !important;
+      margin-top: 8px !important;
+      gap: 8px !important;
+    }
+    .topbar .brand .clock .d { font-size: 12.5px !important; }
+    .topbar .brand .clock .t { font-size: 17px !important; }
+
+    /* 左右两条站名线：垂直居中，中间留空给标题 */
+    .topbar .stn-line { align-self: center !important; }
+
+    /* 窗口没那么宽时（1366 / 1600 一体机）适当收一档，别把站名挤扁 */
+    @media (max-width: 1560px) {
+      .topbar { column-gap: 12px !important; }
+      .topbar .brand { padding-top: 20px !important; }
+      .topbar .brand h1 {
+        font-size: clamp(28px, 2.45vw, 40px) !important;
+        letter-spacing: 3px !important;
+        text-indent: 3px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="./assets/param-panel.js?v=20261207-r7"></script>
+  <script src="./assets/group-panel.js?v=20261209-gp2"></script>
+  <script src="./assets/topnav-toggle.js?v=20261207-r7"></script>
+  <script src="./assets/home-freq.js?v=20261209-hfreq1"></script>
+  <script src="./assets/sim-badge.js?v=20261209-sim1"></script>
+  <script src="./assets/energy-daily.js?v=20261216-r1b"></script>
+  <script src="./assets/keyboard.js?v=20261214-kb2"></script>
+  <script src="./assets/keyboard-toggle.js?v=20261214-kbt3"></script>
+  <script src="./assets/r9o-guard.js?v=20261214-r9o"></script>
+</body>
+</html>

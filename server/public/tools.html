@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功能设置 · 空调大屏</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0f172a;color:#e2e8f0;font:14px/1.7 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  .box{width:520px;max-width:92vw}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:#8494ad;font-size:12.5px;margin-bottom:22px}
+  a.card{display:block;background:#16213b;border:1px solid #263449;border-radius:10px;
+    padding:15px 18px;margin-bottom:12px;text-decoration:none;color:#e2e8f0}
+  a.card:hover{border-color:#3b82f6;background:#1a2743}
+  a.card b{display:block;font-size:15px;margin-bottom:3px}
+  a.card span{color:#8494ad;font-size:12.5px}
+  a.back{color:#3b82f6;font-size:13px}
+</style>
+  <script src="/assets/tools-auth.js?v=20261214-r9q2"></script>
+</head>
+<body>
+<div class="box">
+  <h1>微风智冷 · 空调小系统</h1>
+  <div class="sub">现场工具页（不占大屏导航，直接记地址或存书签即可）</div>
+
+  <a class="card" href="/settings.html">
+    <b>⚙ 运行设置</b>
+    <span>串口号 / 波特率 / 轮询周期 / 叶子与映射 / 端口与登录权限。改完自动备份，可一键回滚。</span>
+  </a>
+
+  <a class="card" href="/group.html">
+    <b>🎛 自动调频策略（群控总逻辑）</b>
+    <span>按房间温度 / CO₂ 自动调各区域给定频率：策略参数可调、每次决策有记录、多重安全保险。PLC 需处于手动模式。</span>
+  </a>
+
+  <a class="card" href="/debug.html">
+    <b>🔬 协议调试台</b>
+    <span>手动 / 自动轮询切换、单步读 0x42 / 0x43 / 0x41、下发任意原始帧、叶子实时值、报文轨迹。</span>
+  </a>
+
+  <a class="card" href="/points.html">
+    <b>📋 Modbus 点位表</b>
+    <span>对照《PLC设备ModbusTCP 通讯点位表.xls》核对点位，加设备 / 改地址 / 改量程 / 停用，改完参数设置页自动跟着变。</span>
+  </a>
+
+  <a class="card" href="/">
+    <b>📺 回到大屏</b>
+    <span>4 风柜 / 8 风口的实时画面。</span>
+  </a>
+
+  <div style="margin-top:18px"><a class="back" href="/">← 直接回大屏</a></div>
+</div>
+<script src="/assets/keyboard.js?v=20261214-kb2"></script>
+</body>
+</html>

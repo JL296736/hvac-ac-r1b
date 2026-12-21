@@ -1,0 +1,465 @@
+{
+  "_source": "src/core/constants.ts → DEFAULT_STATE（自动生成，请勿手改）",
+  "_generatedAt": "2026-10-22T03:55:27.228Z",
+  "state": {
+    "settings": {
+      "roomSet": [
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "warnTemp": 27,
+      "recoverTemp": 26,
+      "alarm2Temp": 32,
+      "humidityMax": 65,
+      "supplyTempSet": 16,
+      "co2Threshold": 1000,
+      "freqLower": 20,
+      "freqUpper": 50,
+      "freqStep": 2,
+      "returnFollow": 5,
+      "transTemp": 26,
+      "transDuration": 30,
+      "outdoorTemp": 25,
+      "chwReturnTemp": 7,
+      "dewPointMargin": 1,
+      "learnEnabled": true,
+      "learnInterval": 1
+    },
+    "zones": [
+      {
+        "name": "站厅公共区",
+        "temp": 25.9,
+        "humidity": 55,
+        "co2": 621,
+        "fault": 0
+      },
+      {
+        "name": "站台公共区",
+        "temp": 26.3,
+        "humidity": 58,
+        "co2": 713,
+        "fault": 0
+      },
+      {
+        "name": "设备管理区",
+        "temp": 24.4,
+        "humidity": 50,
+        "co2": 478,
+        "fault": 0
+      },
+      {
+        "name": "站厅A端",
+        "temp": 27.1,
+        "humidity": 62,
+        "co2": 844,
+        "fault": 0
+      },
+      {
+        "name": "站厅B端",
+        "temp": 25.7,
+        "humidity": 55,
+        "co2": 598,
+        "fault": 0
+      },
+      {
+        "name": "站台A端",
+        "temp": 26.8,
+        "humidity": 59,
+        "co2": 792,
+        "fault": 0
+      },
+      {
+        "name": "站台B端",
+        "temp": 26,
+        "humidity": 57,
+        "co2": 760,
+        "fault": 1
+      },
+      {
+        "name": "通道出入口",
+        "temp": 28,
+        "humidity": 66,
+        "co2": 916,
+        "fault": 0
+      }
+    ],
+    "fans": [
+      {
+        "id": "K/B1",
+        "name": "1#进风口送风机",
+        "power": 15,
+        "presetPower": 11.3,
+        "freq": 42.6,
+        "current": 20.2,
+        "supplyTemp": 15.7,
+        "returnTemp": 26.2,
+        "powerNow": 11.32,
+        "save": 24.6,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "H/B1",
+        "name": "1#出风口回风机",
+        "power": 11,
+        "presetPower": 6.5,
+        "freq": 37.73,
+        "current": 11.62,
+        "supplyTemp": 15.6,
+        "returnTemp": 26,
+        "powerNow": 6.5,
+        "save": 18.4,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "K/B2",
+        "name": "2#进风口送风机",
+        "power": 15,
+        "presetPower": 10.8,
+        "freq": 41.6,
+        "current": 19.31,
+        "supplyTemp": 15.9,
+        "returnTemp": 26.4,
+        "powerNow": 10.84,
+        "save": 22.8,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "H/B2",
+        "name": "2#出风口回风机",
+        "power": 11,
+        "presetPower": 6.2,
+        "freq": 36.91,
+        "current": 11.09,
+        "supplyTemp": 15.8,
+        "returnTemp": 26.3,
+        "powerNow": 6.2,
+        "save": 17.2,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "K/B3",
+        "name": "3#进风口送风机",
+        "power": 18.5,
+        "presetPower": 13.6,
+        "freq": 42.05,
+        "current": 24.31,
+        "supplyTemp": 15.5,
+        "returnTemp": 27.1,
+        "powerNow": 13.62,
+        "save": 26.1,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "H/B3",
+        "name": "3#出风口回风机",
+        "power": 11,
+        "presetPower": 7.1,
+        "freq": 39.36,
+        "current": 12.7,
+        "supplyTemp": 15.4,
+        "returnTemp": 26.9,
+        "powerNow": 7.08,
+        "save": 19.6,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "K/A",
+        "name": "4#进风口送风机",
+        "power": 15,
+        "presetPower": 9.4,
+        "freq": 38.8,
+        "current": 16.81,
+        "supplyTemp": 16.2,
+        "returnTemp": 26.8,
+        "powerNow": 9.41,
+        "save": 20.3,
+        "state": "run",
+        "mode": "auto",
+        "paired": 1
+      },
+      {
+        "id": "H/A",
+        "name": "4#出风口回风机",
+        "power": 11,
+        "presetPower": 5.8,
+        "freq": 35.82,
+        "current": 10.37,
+        "supplyTemp": 16.1,
+        "returnTemp": 26.7,
+        "powerNow": 5.8,
+        "save": 16.1,
+        "state": "alarm",
+        "mode": "auto",
+        "paired": 1
+      }
+    ],
+    "cabinets": [
+      {
+        "id": "AHU-B1",
+        "name": "风柜 1#",
+        "area": "K、H/B1",
+        "state": "run",
+        "inlet": "K/B1",
+        "outlet": "H/B1",
+        "airVolume": 8600,
+        "coilIn": 7,
+        "coilOut": 12.4,
+        "inTemp": 26.2,
+        "inHum": 58,
+        "outTemp": 15.8,
+        "outHum": 88
+      },
+      {
+        "id": "AHU-B2",
+        "name": "风柜 2#",
+        "area": "K、H/B2",
+        "state": "run",
+        "inlet": "K/B2",
+        "outlet": "H/B2",
+        "airVolume": 7400,
+        "coilIn": 7,
+        "coilOut": 12.1,
+        "inTemp": 26.4,
+        "inHum": 59,
+        "outTemp": 16.1,
+        "outHum": 87
+      },
+      {
+        "id": "AHU-B3",
+        "name": "风柜 3#",
+        "area": "K、H/B3",
+        "state": "warn",
+        "inlet": "K/B3",
+        "outlet": "H/B3",
+        "airVolume": 9200,
+        "coilIn": 7,
+        "coilOut": 12.6,
+        "inTemp": 27.1,
+        "inHum": 62,
+        "outTemp": 15.6,
+        "outHum": 89
+      },
+      {
+        "id": "AHU-A",
+        "name": "风柜 4#",
+        "area": "K、H/A",
+        "state": "run",
+        "inlet": "K/A",
+        "outlet": "H/A",
+        "airVolume": 6800,
+        "coilIn": 7,
+        "coilOut": 11.8,
+        "inTemp": 26.8,
+        "inHum": 60,
+        "outTemp": 16.3,
+        "outHum": 86
+      }
+    ],
+    "energy": {
+      "todayUse": 128.6,
+      "lastYearToday": 152.4,
+      "monthUse": 3862.4,
+      "lastMonthUse": 4012.6,
+      "monthlyUse": [
+        4520,
+        4180,
+        3960,
+        3740,
+        3610,
+        3862,
+        4050,
+        4120,
+        3880,
+        3760,
+        3690,
+        3820
+      ],
+      "lastYearMonthly": [
+        4930,
+        4640,
+        4360,
+        4040,
+        3860,
+        4090,
+        4250,
+        4290,
+        4090,
+        4010,
+        3930,
+        4060
+      ]
+    },
+    "layoutAuto": true,
+    "layout": {},
+    "presetLog": [],
+    "thRooms": [
+      "站厅公共区",
+      "站台公共区",
+      "设备管理区"
+    ],
+    "dashHidden": [],
+    "navHidden": [],
+    "cabHidden": [],
+    "cabDeleted": [],
+    "group": {
+      "mode": "全自动",
+      "chwOn": 1,
+      "stage": "闭环运行",
+      "lastRun": "",
+      "risk": 0,
+      "supplySafe": [
+        14.5,
+        19
+      ]
+    },
+    "alarms": [
+      {
+        "id": 1,
+        "date": "2025-01-15",
+        "time": "14:32:10",
+        "level": "二级告警",
+        "val": "32.5℃",
+        "desc": "3#房间温度超限二级告警",
+        "ctrl": "强制满频运行",
+        "status": 0
+      },
+      {
+        "id": 2,
+        "date": "2025-01-15",
+        "time": "14:25:00",
+        "level": "一级预警",
+        "val": "27.8℃",
+        "desc": "5#房间温度一级预警",
+        "ctrl": "风机升频调节",
+        "status": 1
+      },
+      {
+        "id": 3,
+        "date": "2025-01-15",
+        "time": "14:15:30",
+        "level": "一级预警",
+        "val": "通讯中断",
+        "desc": "K/A回风机通讯故障，保持当前状态",
+        "ctrl": "容错运行",
+        "status": 1
+      }
+    ],
+    "users": [
+      {
+        "name": "admin",
+        "pwd": "admin123",
+        "role": "管理员"
+      },
+      {
+        "name": "operator",
+        "pwd": "oper123",
+        "role": "操作员"
+      },
+      {
+        "name": "guest",
+        "pwd": "guest123",
+        "role": "只读访客"
+      }
+    ],
+    "currentUser": null,
+    "dampers": [
+      {
+        "room": "设备管理区",
+        "cat": "核心设备用房",
+        "open": 85,
+        "louver": 65,
+        "priority": 1,
+        "status": "达标"
+      },
+      {
+        "room": "站厅公共区",
+        "cat": "核心设备用房",
+        "open": 80,
+        "louver": 60,
+        "priority": 1,
+        "status": "达标"
+      },
+      {
+        "room": "站台公共区",
+        "cat": "一般设备用房",
+        "open": 75,
+        "louver": 55,
+        "priority": 2,
+        "status": "达标"
+      },
+      {
+        "room": "站厅A端",
+        "cat": "一般设备用房",
+        "open": 70,
+        "louver": 50,
+        "priority": 2,
+        "status": "高温"
+      },
+      {
+        "room": "站厅B端",
+        "cat": "一般设备用房",
+        "open": 72,
+        "louver": 52,
+        "priority": 2,
+        "status": "达标"
+      },
+      {
+        "room": "站台A端",
+        "cat": "一般设备用房",
+        "open": 72,
+        "louver": 52,
+        "priority": 2,
+        "status": "达标"
+      },
+      {
+        "room": "站台B端",
+        "cat": "低温冗余房间",
+        "open": 50,
+        "louver": 35,
+        "priority": 3,
+        "status": "低温"
+      },
+      {
+        "room": "通道出入口",
+        "cat": "高温负荷房间",
+        "open": 60,
+        "louver": 45,
+        "priority": 3,
+        "status": "高温"
+      }
+    ],
+    "damperStage": 0,
+    "learn": {
+      "history": [],
+      "samples": 120,
+      "lastLearn": "",
+      "lastIter": 0,
+      "result": {
+        "kP": 1,
+        "kI": 0.2,
+        "supplyBias": 0.2,
+        "step": 2,
+        "optPercent": 0
+      },
+      "pending": []
+    }
+  }
+}

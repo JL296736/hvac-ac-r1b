@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>点位表 · Modbus TCP（PLC）</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#fff; --line:#e3e8ef; --text:#1f2937; --muted:#6b7280;
+    --brand:#2563eb; --brand-soft:#eff6ff; --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.6 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;padding:10px 18px;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  .spacer{flex:1}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;
+    border-radius:6px;cursor:pointer}
+  button:hover{border-color:var(--brand);color:var(--brand)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.primary:hover{color:#fff;filter:brightness(1.08)}
+  button.warn{color:var(--danger);border-color:#fecaca}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .stats b{color:var(--text);font-size:14px}
+  .bar{margin:14px 18px 0;padding:10px 14px;border-radius:8px;font-size:13px;display:none}
+  .bar.show{display:block}
+  .bar.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+  .bar.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+  .bar.warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;white-space:pre-line}
+  .toolbar{display:flex;gap:8px;align-items:center;padding:14px 18px;flex-wrap:wrap}
+  .toolbar input,.toolbar select{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .toolbar input[type=search]{width:230px}
+  .panel{margin:0 18px 40px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:7px 10px;border-bottom:1px solid #f1f4f8;text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:#fafbfd;font-weight:600;z-index:2;cursor:pointer;user-select:none}
+  tbody tr:hover{background:var(--brand-soft)}
+  tr.edited{background:#fffbeb}
+  tr.custom{background:#f0fdf4}
+  tr.disabled td{opacity:.45;text-decoration:line-through}
+  td.mono{font-family:Consolas,Menlo,monospace}
+  .tag{font-size:11px;padding:1px 6px;border-radius:9px;background:#eef2f7;color:var(--muted)}
+  .tag.rw{background:#fee2e2;color:#991b1b}
+  .tag.new{background:#dcfce7;color:#166534}
+  .tag.edit{background:#fef3c7;color:#92400e}
+  .tag.off{background:#e5e7eb;color:#374151}
+  .ops{display:flex;gap:5px}
+  .ops button{padding:3px 8px;font-size:12px}
+  /* 备注可能很长，截断显示，鼠标停住看全文（title 上有完整的） */
+  td.rmk{max-width:280px;white-space:normal;line-height:1.45;color:#4b5563}
+  .preset{display:block;color:var(--brand);font-size:11px}
+  /* PLC 地址：现场拿这个去 ISPSoft 里找点，给个底色让它好认 */
+  td.plc{background:#f6f8fc;font-weight:600;color:#334155}
+  .val{text-align:right}
+  .ok{color:var(--ok)} .bad{color:var(--danger)} .dim{color:#9ca3af}
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:12px;width:640px;max-width:100%;max-height:90vh;overflow:auto}
+  .modal h3{margin:0;padding:14px 20px;border-bottom:1px solid var(--line);font-size:15px}
+  .form{padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .form input,.form select{width:100%;font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:6px}
+  .full{grid-column:1/-1}
+  .modal footer{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
+  .note{font-size:12px;color:var(--muted);padding:0 20px 12px}
+  footer.page{max-width:1240px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12px}
+  /* 控制逻辑：厂家表格第二页，没有地址，纯参考，默认收起不占地方 */
+  .logic{margin:0 18px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .logic summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:13px;color:var(--muted)}
+  .logic summary:hover{color:var(--brand)}
+  .logicBody{padding:0 14px 14px;overflow:auto}
+  .logic table{font-size:12px}
+  .logic th,.logic td{white-space:normal;vertical-align:top}
+  .logic td.sym{font-family:Consolas,Menlo,monospace;color:var(--brand);white-space:nowrap}
+  .logic .settable{color:var(--brand);font-size:11px}
+</style>
+  <script src="/assets/tools-auth.js?v=20261214-r9q2"></script>
+</head>
+<body>
+<header>
+  <h1>点位表 · Modbus TCP（PLC）</h1>
+  <span class="stats" id="stats"></span>
+  <span class="spacer"></span>
+  <a href="/" style="font-size:13px;color:var(--brand);text-decoration:none">← 返回大屏</a>
+  <a href="/tools.html" style="font-size:13px;color:var(--brand);text-decoration:none">功能设置</a>
+  <span class="stats" id="src"></span>
+  <button id="btnAdd">+ 新增点位</button>
+  <button id="btnExport">导出 CSV</button>
+  <button id="btnReload">重新读取</button>
+  <button class="primary" id="btnSave">保存</button>
+</header>
+
+<div class="bar" id="bar"></div>
+
+<div class="toolbar">
+  <input type="search" id="q" placeholder="搜编号 / PLC 地址 / 标识 / 名称，如 D300、X0.0、4x00301 或 tempSet">
+  <select id="fGroup"><option value="">全部分组</option></select>
+  <select id="fRw"><option value="">全部读写</option><option value="R/W">只看可写</option><option value="R">只看只读</option></select>
+  <select id="fOrigin"><option value="">全部来源</option><option value="custom">只看新增</option><option value="edited">只看改过</option><option value="builtin">只看内置</option></select>
+  <label style="font-size:12px;color:#6b7280"><input type="checkbox" id="fHideDisabled"> 隐藏已停用</label>
+  <span class="spacer"></span>
+  <button class="warn" id="btnReset">恢复内置点位表</button>
+</div>
+
+<details class="logic" id="logicBox">
+  <summary>控制逻辑（厂家表格「控制逻辑」页 · 调参数前先看这个）</summary>
+  <div class="logicBody" id="logicBody"></div>
+</details>
+
+<div class="panel">
+  <table id="tbl">
+    <thead><tr>
+      <th data-sort="no">表内编号</th>
+      <th>PLC 地址</th>
+      <th data-sort="addr">Modbus 地址</th>
+      <th data-sort="key">标识 key</th>
+      <th data-sort="name">名称</th>
+      <th>设备/区域</th>
+      <th>FC</th>
+      <th>类型</th>
+      <th>系数</th>
+      <th>单位</th>
+      <th>读写</th>
+      <th>范围</th>
+      <th>备注（厂家表格原文）</th>
+      <th class="val">当前值</th>
+      <th>操作</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+</div>
+
+<footer class="page">
+  改动存在 <code>data/modbus-points.json</code>，和内置点位表分开存：厂家发新版点位表时，这里自己加的、改过的都不会丢。<br>
+  加完点「保存」即可生效（不用重启服务）。看不懂的字段把鼠标停在表头上面对照《PLC设备ModbusTCP 通讯点位表.xls》。<br>
+  写点位受 <code>config.json</code> 的 <code>modbus.writeEnabled</code> / <code>doWriteEnabled</code> 两道闸门保护（默认只读，可在「运行设置」页开启）。
+</footer>
+
+<div class="overlay" id="ov">
+  <div class="modal">
+    <h3 id="mTitle">编辑点位</h3>
+    <div class="form" id="mForm"></div>
+    <div class="note" id="mNote"></div>
+    <footer>
+      <button id="mCancel">取消</button>
+      <button class="primary" id="mOk">确定</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s)
+/* 备注是自由文本（甲方会在网页上改），插进 HTML 前必须转义，否则一个 < 就能把表格搞乱 */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const FC_TEXT = { 1: '0x01 线圈', 2: '0x02 离散输入', 3: '0x03 保持寄存器', 4: '0x04 输入寄存器' }
+const GROUP_TEXT = {}
+
+const state = {
+  points: [], meta: { groups: [], types: [], wordOrders: [] },
+  edits: { custom: [], overrides: {}, disabled: [], note: '' },
+  base: new Map(),       // 加载时的生效值快照（用来算"改了哪些字段"）
+  token: localStorage.getItem('ac_token') || sessionStorage.getItem('wfzl_token') || localStorage.getItem('wfzl_token_persist') || '',
+}
+
+function authToken() {
+  try {
+    return (sessionStorage.getItem('wfzl_token') ||
+      localStorage.getItem('wfzl_token_persist') ||
+      localStorage.getItem('wfzl_write_token') ||
+      localStorage.getItem('ac_token') || '').trim()
+  } catch (e) { return '' }
+}
+
+function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' }
+  const t = authToken(); if (t) headers.Authorization = 'Bearer ' + t
+  return fetch(path, { ...opts, headers }).then(async (r) => {
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) { const e = new Error(j.error || j.message || ('HTTP ' + r.status)); e.status = r.status; throw e }
+    return j
+  })
+}
+function showBar(msg, kind = 'ok') {
+  const b = $('#bar'); b.className = 'bar show ' + kind; b.textContent = msg
+  if (kind === 'ok') setTimeout(() => { b.className = 'bar' }, 3500)
+}
+const isDisabled = (key) => (state.edits.disabled || []).includes(key)
+
+async function load() {
+  const j = await api('/api/v1/modbus/points')
+  state.points = j.points || []
+  state.meta = j.meta || state.meta
+  state.edits = j.edits || { custom: [], overrides: {}, disabled: [], note: '' }
+  state.base = new Map(state.points.map((p) => [p.key, { ...p }]))
+  for (const g of state.meta.groups || []) GROUP_TEXT[g.id] = g.name
+  renderLogic()
+  $('#src').textContent = `${j.source?.host || '未填 IP'}:${j.source?.port ?? 502}　地址基址 ${j.addrBase}　布尔量 ${j.boolFc}`
+  renderStats(j)
+  fillGroups()
+  render()
+}
+
+function renderStats(j) {
+  const s = j.pointStats || {}
+  $('#stats').innerHTML = [
+    ['总点数', s.total ?? state.points.length],
+    ['可写', s.writable ?? '—'],
+    ['内置', s.builtin ?? '—'],
+    ['改过', s.edited ?? '—'],
+    ['新增', s.custom ?? '—'],
+    ['停用', s.disabled ?? '—'],
+  ].map(([k, v]) => `${k} <b>${v}</b>`).join('　')
+}
+
+function renderLogic() {
+  const rows = state.meta.controlLogic || []
+  const box = $('#logicBox')
+  if (!rows.length) { box.style.display = 'none'; return }
+  $('#logicBody').innerHTML = '<table><thead><tr>' +
+    ['名称', '符号', '初始值', '可设置', '说明', '对应点位'].map((t) => `<th>${t}</th>`).join('') +
+    '</tr></thead><tbody>' +
+    rows.map((r) => `<tr>
+      <td>${esc(r.name)}</td>
+      <td class="sym">${esc(r.symbol)}</td>
+      <td>${esc(r.preset || '—')}</td>
+      <td>${r.settable ? `<span class="settable">${esc(r.settable)}</span>` : '<span class="dim">—</span>'}</td>
+      <td>${esc(r.logic || '—')}</td>
+      <td class="mono">${esc(r.point || '—')}</td>
+    </tr>`).join('') +
+    '</tbody></table>'
+}
+
+function fillGroups() {
+  const sel = $('#fGroup'); const cur = sel.value
+  sel.innerHTML = '<option value="">全部分组</option>' +
+    (state.meta.groups || []).map((g) => `<option value="${g.id}">${g.name}</option>`).join('')
+  sel.value = cur
+}
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase()
+  const g = $('#fGroup').value, rw = $('#fRw').value, og = $('#fOrigin').value
+  const hide = $('#fHideDisabled').checked
+  return state.points.filter((p) => {
+    if (hide && isDisabled(p.key)) return false
+    if (g && p.group !== g) return false
+    if (rw && (p.rw || 'R') !== rw) return false
+    if (og && (p.origin || 'builtin') !== og) return false
+    if (!q) return true
+    return [p.no, p.key, p.name, p.deviceTag, String(p.addr), p.remark, p.plcAddr, p.plcReg].join(' ').toLowerCase().includes(q)
+  })
+}
+
+function render() {
+  const tb = $('#tb'); tb.innerHTML = ''
+  for (const p of filtered()) {
+    const off = isDisabled(p.key)
+    const tr = document.createElement('tr')
+    tr.className = (p.origin === 'custom' ? 'custom' : p.origin === 'edited' ? 'edited' : '') + (off ? ' disabled' : '')
+    const v = p.ok ? `<span class="ok">${p.value ?? ''}${p.unit || ''}</span>`
+      : p.error ? `<span class="dim" title="${p.error}">未采集</span>` : `<span class="dim">—</span>`
+    tr.innerHTML = `
+      <td class="mono">${p.no ?? ''}</td>
+      <td class="mono plc" title="现场用 ISPSoft 看程序时看到的就是这个">${p.plcAddr ? `${esc(p.plcAddr)} <span class="dim">/</span> ` : ''}${esc(p.plcReg || '—')}</td>
+      <td class="mono dim">${p.addr}</td>
+      <td class="mono">${p.key}${p.origin === 'custom' ? ' <span class="tag new">新</span>' : p.origin === 'edited' ? ' <span class="tag edit">改</span>' : ''}${off ? ' <span class="tag off">停用</span>' : ''}</td>
+      <td>${p.name ?? ''}</td>
+      <td>${p.deviceTag || (p.zone ? '区域' + p.zone : '—')}</td>
+      <td>${p.fc}</td>
+      <td>${p.type}</td>
+      <td>${p.scale}</td>
+      <td>${p.unit || '—'}</td>
+      <td><span class="tag ${(p.rw || 'R') === 'R/W' ? 'rw' : ''}">${p.rw || 'R'}</span></td>
+      <td class="dim">${p.min == null && p.max == null ? '—' : `${p.min ?? ''}~${p.max ?? ''}`}</td>
+      <td class="rmk">${p.remark ? esc(p.remark) : '<span class="dim">—</span>'}${p.preset ? `<span class="preset">${esc(p.preset)}</span>` : ''}</td>
+      <td class="val">${v}</td>
+      <td class="ops">
+        <button data-act="edit" data-key="${p.key}">编辑</button>
+        ${off
+          ? `<button data-act="enable" data-key="${p.key}">启用</button>`
+          : `<button data-act="disable" data-key="${p.key}">停用</button>`}
+        ${p.origin === 'custom' ? `<button data-act="del" data-key="${p.key}">删除</button>`
+          : (p.origin === 'edited' ? `<button data-act="revert" data-key="${p.key}">还原</button>` : '')}
+      </td>`
+    tb.appendChild(tr)
+  }
+}
+
+$('#tb').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  const { act, key } = b.dataset
+  if (act === 'edit') return openEdit(state.points.find((p) => p.key === key))
+  else if (act === 'disable') { if (!state.edits.disabled.includes(key)) state.edits.disabled.push(key) }
+  else if (act === 'enable') { state.edits.disabled = state.edits.disabled.filter((k) => k !== key) }
+  else if (act === 'del') {
+    if (!confirm(`删除点位 ${key}？`)) return
+    state.edits.custom = state.edits.custom.filter((p) => p.key !== key)
+    delete state.edits.overrides[key]
+  } else if (act === 'revert') { delete state.edits.overrides[key] }
+  else return
+  /* 单点操作立即落盘。以前只改内存、要再点一次顶部「保存」才算数 ——
+     现场点完「停用」就关页面，那个点其实还在采集（看着生效了，其实没有）。
+     编辑弹窗本来也是点「确定」就保存，这里跟它保持一致。 */
+  dirty()
+  save()
+}
+$('#q').oninput = render
+$('#fGroup').onchange = render
+$('#fRw').onchange = render
+$('#fOrigin').onchange = render
+$('#fHideDisabled').onchange = render
+$('#btnReload').onclick = () => load().catch((e) => showBar('读取失败：' + e.message, 'err'))
+
+function dirty() { $('#btnSave').textContent = '保存（有改动）' }
+
+/* ---------------- 编辑弹窗 ---------------- */
+const FIELDS = [
+  { k: 'key', t: '标识 key', type: 'text', full: false, hint: '程序的名字，如 cab1.current。只能用字母数字下划线点横线，不能重复。' },
+  { k: 'name', t: '名称', type: 'text' },
+  { k: 'noRaw', t: '表内编号', type: 'number', hint: '4x00211 就填 211，0x00001 就填 1。地址由它按基址换算。' },
+  { k: 'fc', t: '功能码', type: 'select', options: [[1, '0x01 读线圈'], [2, '0x02 读离散输入'], [3, '0x03 读保持寄存器'], [4, '0x04 读输入寄存器']] },
+  { k: 'type', t: '数据类型', type: 'select', options: [] },
+  { k: 'scale', t: '系数', type: 'text', hint: '原始值 × 系数 = 工程量。表里写 0.1 就填 0.1。' },
+  { k: 'wordOrder', t: '字序（32 位）', type: 'select', options: [] },
+  { k: 'unit', t: '单位', type: 'text' },
+  { k: 'rw', t: '读写', type: 'select', options: [['R', 'R 只读'], ['R/W', 'R/W 可写']] },
+  { k: 'group', t: '分组', type: 'select', options: [] },
+  { k: 'deviceTag', t: '设备位号', type: 'text', hint: '如 1:K/B1，显示在页面上。' },
+  { k: 'device', t: '设备号（1-8）', type: 'number', hint: '按现场设备编号填，不填就是不属于某台设备的点。' },
+  { k: 'zone', t: '区域号', type: 'number', hint: '填 5 就是新增「区域 5」，参数设置页会自动多出这个区。' },
+  { k: 'min', t: '最小值', type: 'text' },
+  { k: 'max', t: '最大值', type: 'text' },
+  { k: 'remark', t: '备注', type: 'text', full: true, hint: '厂家表格「备注」列的原文，也可以写你自己的说明（最多 200 字）。改了会存进改动层，不影响内置表。' },
+]
+
+let editing = null
+/* 是不是「新增」。
+   ⚠ 不能用 `editing` 本身判断：新增时它是个空壳草稿对象，truthy，
+   原来的 `else if (editing)` 会把它当成「改内置点位」，于是新增的点只记进 overrides，
+   而 overrides 只对内置 key 生效 → 点位怎么加都加不进去，页面还提示"已保存"。 */
+let editingIsNew = false
+function openEdit(p) {
+  editingIsNew = !p
+  editing = p ? { ...p } : { key: '', name: '', noRaw: '', fc: 3, type: 'i16', scale: 1, wordOrder: 'ABCD', unit: '', rw: 'R', group: 'custom', deviceTag: '', device: '', zone: '', min: '', max: '', remark: '' }
+  $('#mTitle').textContent = p ? `编辑点位 ${p.key}` : '新增点位'
+  /*
+   * preset（"出厂默认 27℃"）和 note（"写 1 = 风机当场启动"）是内置表自带的事实，
+   * 不给编辑 —— 让甲方随手改掉出厂默认值，下一次调试就会照着错的值填。
+   * 只在弹窗底部显示出来当参考。
+   */
+  const tips = []
+  if (p) {
+    if (p.plcAddr || p.plcReg) tips.push('PLC 地址：' + [p.plcAddr, p.plcReg].filter(Boolean).join(' / ') + '（由编号自动换算，不用填）')
+    if (p.preset) tips.push('初始值：' + p.preset)
+    if (p.note) tips.push('注意：' + p.note)
+  }
+  $('#mNote').textContent = (p
+    ? (p.origin === 'custom' ? '这条是新增的点位，改完直接存进自定义表。' : '这条来自内置点位表，只会把改动的字段记下来（内置表升级不受影响）。')
+    : '新增的点位存在 data/modbus-points.json，不影响内置点位表。「读写」选 R/W 的点会出现在大屏「参数设置 → PLC 通讯参数」里，可以直接下发。') + (tips.length ? '　' + tips.join('　') : '')
+  const f = $('#mForm'); f.innerHTML = ''
+  for (const d of FIELDS) {
+    const opts = d.k === 'type' ? (state.meta.types || []).map((t) => [t, t])
+      : d.k === 'wordOrder' ? (state.meta.wordOrders || []).map((t) => [t, t])
+      : d.k === 'group' ? (state.meta.groups || []).map((g) => [g.id, g.name])
+      : d.options || null
+    const wrap = document.createElement('div')
+    wrap.className = d.full ? 'full' : ''
+    wrap.innerHTML = `<label>${d.t}${d.hint ? ' · ' + d.hint : ''}</label>`
+    let el
+    if (opts) {
+      el = document.createElement('select')
+      for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; el.appendChild(o) }
+    } else {
+      el = document.createElement('input'); el.type = d.type
+    }
+    el.dataset.k = d.k
+    /* 备注长度上限和服务端一致（200），这里先挡一道，省得提交了才报错 */
+    if (d.k === 'remark') { el.maxLength = 200; el.placeholder = '如：现场未接 / 1234代表是12.34A' }
+    el.value = editing[d.k] == null ? '' : editing[d.k]
+    wrap.appendChild(el); f.appendChild(wrap)
+  }
+  $('#ov').classList.add('show')
+}
+$('#mCancel').onclick = () => $('#ov').classList.remove('show')
+$('#btnAdd').onclick = () => openEdit(null)
+$('#mOk').onclick = () => {
+  const out = {}
+  for (const el of $('#mForm').querySelectorAll('[data-k]')) out[el.dataset.k] = el.value
+  out.fc = Number(out.fc); out.noRaw = Number(out.noRaw)
+  if (!out.key) return showBar('标识 key 不能为空', 'err')
+  if (!Number.isInteger(out.noRaw)) return showBar('表内编号必须是整数（4x00211 填 211）', 'err')
+
+  if (editingIsNew) {
+    // 新增：整条进 custom。key 已经在生效表里就不许加（会覆盖掉内置点）
+    if (state.base.has(out.key)) return showBar(`标识 ${out.key} 已经存在了（换一个）`, 'err')
+    state.edits.custom.push(out)
+  } else if (editing && editing.origin === 'custom') {
+    // 改自己加的点位：直接在 custom 数组里替换
+    const idx = state.edits.custom.findIndex((p) => p.key === editing.key)
+    const next = { ...(idx >= 0 ? state.edits.custom[idx] : {}), ...out }
+    if (idx >= 0) state.edits.custom[idx] = next; else state.edits.custom.push(next)
+  } else if (editing) {
+    // 改内置点位：只记下和原值不一样的字段
+    const old = state.base.get(editing.key) || {}
+    const diff = {}
+    for (const k of Object.keys(out)) {
+      const a = String(old[k] ?? ''), b = String(out[k] ?? '')
+      if (a !== b) diff[k] = out[k]
+    }
+    if (Object.keys(diff).length === 0) {
+      // 全都改回原样了 → 把这条覆盖删掉，让它彻底回到内置值
+      delete state.edits.overrides[editing.key]
+    } else {
+      state.edits.overrides[editing.key] = { ...(state.edits.overrides[editing.key] || {}), ...diff }
+    }
+  }
+  $('#ov').classList.remove('show')
+  dirty()
+  save()
+}
+
+/* ---------------- 保存 / 重置 / 导出 ---------------- */
+async function save() {
+  try {
+    const r = await api('/api/v1/modbus/points', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'replace',
+        custom: state.edits.custom,
+        overrides: state.edits.overrides,
+        disabled: state.edits.disabled,
+        note: state.edits.note || '',
+      }),
+    })
+    $('#btnSave').textContent = '保存'
+    showBar('已保存并生效（共 ' + (r.stats?.total ?? '?') + ' 条，不用重启服务）', 'ok')
+    await load()
+  } catch (e) {
+    showBar('保存失败：' + e.message, 'err')
+  }
+}
+$('#btnSave').onclick = save
+
+$('#btnReset').onclick = async () => {
+  if (!confirm('清空全部改动，恢复成内置点位表？自己新增的点位会一起删掉。')) return
+  await api('/api/v1/modbus/points/reset', { method: 'POST', body: '{}' })
+  showBar('已恢复内置点位表', 'ok')
+  await load()
+}
+
+$('#btnExport').onclick = () => {
+  const rows = [['表内编号', 'PLC地址', 'Modbus地址', '标识', '名称', '设备/区域', '功能码', '类型', '系数', '单位', '读写', '最小值', '最大值', '备注', '初始值', '来源']]
+  for (const p of state.points) {
+    rows.push([p.no, [p.plcAddr, p.plcReg].filter(Boolean).join(' / '), p.addr, p.key, p.name, p.deviceTag || p.zone || '', p.fc, p.type, p.scale, p.unit, p.rw, p.min ?? '', p.max ?? '', p.remark ?? '', p.preset ?? '', p.origin])
+  }
+  const csv = '\ufeff' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  a.download = `modbus-points-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+}
+
+load().catch((e) => showBar('读取点位表失败：' + e.message + '（后端已启动？config.modbus 段是否在？）', 'err'))
+</script>
+<script src="/assets/keyboard.js?v=20261214-kb2"></script>
+</body>
+</html>
